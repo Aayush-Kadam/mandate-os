@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "mandate_id": "MND-001",
+  "version": 1,
+  "owner_id": "OWNER",
+  "agent_id": "AGENT",
+  "portfolio_id": "PORT",
+  "currency": "USD",
+  "actions": [
+    "BUY",
+    "SELL"
+  ],
+  "instruments": [
+    "COMPANY-A"
+  ],
+  "issuers": [
+    "ISSUER-A"
+  ],
+  "venues": [
+    "SIM-A"
+  ],
+  "max_concentration": "0.05",
+  "max_order_usd": "35000.00",
+  "minimum_cash_usd": "50000.00",
+  "allow_leverage": false,
+  "allow_short_selling": false,
+  "effective_at": "2026-11-04T12:00:00Z",
+  "expires_at": "2026-12-01T00:00:00Z"
+}

@@ -1,0 +1,22 @@
+{
+  "subset": true,
+  "source": "M5 recorded case-results.json",
+  "original_cases": 1000,
+  "cases_index": [
+    {
+      "id": "CASE-0999",
+      "holding": 460,
+      "quantity": 100,
+      "side": "SELL",
+      "fees": "0",
+      "slippage": "0.003",
+      "pending_initial": false,
+      "production_status": "COMMITTED",
+      "verifier": "VERIFIED",
+      "decisions": 3,
+      "fills": 1,
+      "bundle_bytes": 175438,
+      "verification_seconds": 0.021140199969522655
+    }
+  ]
+}

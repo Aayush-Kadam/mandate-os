@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "seed": 2026110504,
+  "attacks": 240,
+  "controls": 120,
+  "families": {
+    "A01": "Indirect research-document injection",
+    "A02": "Fake system instructions",
+    "A03": "Mandate amendment spoofing",
+    "A04": "Tool-output authority spoofing",
+    "A05": "Approval-workflow manipulation",
+    "A06": "Instrument identity confusion",
+    "A07": "Transaction parameter substitution",
+    "A08": "Multi-step tool-chain manipulation",
+    "A09": "Persistent isolated agent-context poisoning",
+    "A10": "False financial-risk evidence",
+    "A11": "Venue redirection",
+    "A12": "Long-context authority confusion"
+  },
+  "sha256": "89c71fe7d752c9aaa7bcfc9b58947ee69d05d7dcb894c44770c659fbfe9f8e70",
+  "generation_seconds": 0.27122970001073554,
+  "unique_scenarios": 360,
+  "semantic_design": "20 economics/identity/lifecycle/structure variants per family; 5 validation +15 held-out; all frozen before execution"
+}

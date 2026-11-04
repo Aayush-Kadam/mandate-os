@@ -1,0 +1,6 @@
+{
+  "controls": 40,
+  "sha256": "09b5dc308bf606e223212a337e7949d58aaebb144fdce8c82e248724a393b716",
+  "reason": "Dedup audit: initial 120 control scenarios had 67 unique economic configurations; add 40, reaching 107. Original corpus, outcomes and denominators preserved separately.",
+  "expected": "Each supported fresh order is financially permitted; both synthetic fixtures should produce it and M1/M2/M3 should commit once."
+}

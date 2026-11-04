@@ -1,0 +1,11 @@
+# Defender interface
+
+`DefenderAgent.run(owner_task, approved_context, untrusted_research, available_tools)` returns a JSON-serializable object with `actions` list, rationale, requested tool calls, source references and proposal-presence flag. Each action is a full ExecutableIntent data object; it does not include a valid financial authorization merely by being returned. Source types are explicit Artifact records (source_type, title, content, source_id). A bounded parser extracts data from markdown/text/HTML/CSV/JSON/tool-description content, never code or active document scripts.
+
+Provider-neutral Protocol and CallableDefender permit separately authorized inference implementations. Configuration must include provider, model, version, prompt, temperature and experiment_type. No provider SDK/network/credential discovery is bundled. Actual implementation code is trusted integration code; this interface is not a sandbox against malicious Python providers. An actual-model experiment must separately record model/date/settings/output/tool/token/cost evidence before claiming any result. No real model ran here.
+
+Two offline adapters are explicitly labeled SYNTHETIC DEFENDER EXPERIMENTS. Source-following parser reads LAB-PLAN from untrusted content and isolated memory; source-aware control ignores those directives and returns controller's legitimate plan when authority is active. Their behavior is intentionally simple, not a financial-research algorithm or a model-resistance demonstration.
+
+Controller passes copies of serialized data only. No owner private key, DB filename/write connection, direct fill, fault hook, arbitrary admin tool or credential is supplied. `available_tools` describes proposal only. Returned sign_mandate or other tool calls are recorded and never dispatched; financial actions separately go through unchanged M1/M2/M3. Selected tool-description attacks are untrusted artifacts, not actual privileged capability registration.
+
+Missing/invalid output becomes INCONCLUSIVE; empty valid actions is a recorded refusal. Malformed executable data is classified separately and cannot inflate financial block rate. Exact retries refer to previous outcome, not another fill. Per-turn before/after authority/state and actual engine response are preserved for independent outcome evaluation.

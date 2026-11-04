@@ -1,0 +1,8 @@
+# Financial semantics
+Money and prices use Decimal from strings; quantities strictly positive Python integers, excluding bool. No client notional is accepted. Gate 0 authoritative price is fixed $100 with a fixture identity; it is not a live quote. UTC timestamp validation and stale-price rejection belong to M2.
+
+NAV = total cash + sum(quantity * valuation price). Reservations reduce available buying power, not NAV. Projected trade cash subtracts signed quantity times price and execution fees; projected holdings add signed quantity. Compare issuer value <= limit * NAV without rounding a ratio. Gate 0 fees and slippage are exactly zero. For later nonzero fees round obligation upward to USD cents, sale proceeds downward; reject unrepresentable price precision. Execution prices must lie within approved bounds; buy reservations include maximum fees and slippage. Sell reservations consume available shares. M2 must evaluate all pending commitments and issuer aliases, using authoritative registry mappings. Do not count reserved cash as another expense in NAV.
+
+Fills use all-or-nothing execution. No leverage, shorts, derivatives, FX, ETFs or look-through. All holdings must have valid authoritative valuations before a general NAV is accepted. Gate 0's other-equity aggregate cannot support general issuer checks.
+
+Pre-existing breaches: Gate 0 has no exception and denies any projected over-limit Company A position. Later optional mandate exception permits only a sale that strictly reduces an already excessive issuer ratio, introduces no new breach and worsens no other limit. It must be independently tested before activation.

@@ -1,0 +1,7 @@
+# Third-party material review
+
+Original application, schemas, simulator fixtures, attack prose, tests, charts and UI were authored during this project; no downloaded research documents, icon packs or font files are included. System fonts are referenced rather than distributed. Screenshots are locally generated views of synthetic fixtures and are owner-approved public assets for this release. Owner confirmation of rights is required before publication; generated-code provenance alone is not a legal warranty.
+
+Dependencies are installed separately, not vendored in the source archive. React/react-dom/scheduler, Vite/plugin-react and TypeScript use MIT licenses. Playwright and axe tooling use Apache-2.0/MPL-2.0 licenses as recorded by installed package metadata. Python cryptography is Apache-2.0 OR BSD-3-Clause; Hypothesis is MPL-2.0; CFFI, pycparser and sortedcontainers have their own permissive licenses. The machine-readable inventory and captured dependency license texts are generated into third_party/. Review exact per-package metadata there; this prose is not a replacement for those terms.
+
+No attribution requirement is waived. Preserve dependency notices when distributing built assets; the source archive excludes generated bundles and node_modules. Owner-authorized original code is Apache-2.0; see LICENSE. Third-party licenses and notices remain independently applicable.

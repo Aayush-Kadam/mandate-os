@@ -1,0 +1,14 @@
+# Known limitations
+USD whole-share, long-only synthetic common equities only; closed registry of 50 instruments (49 issuers). No ETFs, derivatives, margin, FX, settlement, live quotes, actual broker fee realism or corporate actions. Snapshot data and registry are trusted application configuration, not authenticated external feeds. Policies define the authoritative price source and local max age.
+
+Pending accounting is conservative and sequential: no credit for pending sale proceeds; fee shortfalls reserve cash. Concentration numerator includes pending buys without sell offsets, denominator includes all adverse pending fee/slippage losses. This envelope can falsely reject otherwise feasible correlated subsets. No utility-optimal portfolio scheduler or general subset enumeration is claimed. Worst buy cost/sell proceeds are used even for better optional proposed prices. Actual fill revalidation is M3 work.
+
+Risk-reducing exception requires newly signed v2 permission and does not bypass other controls. Cumulative buying obligation includes fees and pending buys for the mandate ID, carries across versions, and never refunds on sales. Realized usage/commitments are supplied in trusted state, not durably maintained by M2. Reconstructing authoritative spending after restart is not an implemented execution ledger.
+
+General M2 evaluate is pure projection. ALLOW is not a fill, consumable transaction token or persisted execution authorization. Only legacy fixture submit performs the existing in-memory demonstration fill, after M1 validation and M2 evaluation. There are no atomic reservations, concurrency/replay prevention, durable financial fills, TOCTOU protection or independent signed audit ledger. No M3 work was begun.
+
+Owner private key, trusted caller identity/configuration, clock, registry, OS and SQLite authority database remain in the M1 trusted computing base. No production identity, key rotation, deployed OS isolation or hostile same-process code safety. Reference is separately calculated Fraction logic, not external independent review or M5 evidence verification. A shared specification error was discovered and repaired; sampled agreement is not proof of universal correctness.
+
+Numeric and size bounds are explicit. Projected states beyond those bounds deny MODEL_CAPACITY. Financial displays may show Decimal ratios rounded to 60 digits, but limits use cross-products. Invalid/stale inputs have no projected state. Policy DENY may include a hypothetical violating state for explanation; it must never be applied. Inputs are immutable and evaluation does not mutate them.
+
+No public release, license change, real account, transaction, frontend or external service activation occurred. Clean-machine installation and broader release checks remain unverified. Shared interpreter has an unrelated streamlit dependency conflict; project tests do not rely on it.

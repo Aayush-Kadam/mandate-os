@@ -1,0 +1,3 @@
+# M2 test plan
+
+Preserve historical evidence by hashing all existing result files. Reproduce 108 baseline tests before edits. Add named boundaries, pending/risk-reduction and malformed cases; execute at least 2,000 distinct deterministic policy cases against an independently calculated rational reference. Use installed Hypothesis for seeded valid/invalid financial inputs and 10,000 sequential proposal steps, with exact sampling units and utility counts. Keep failure inputs and logs on mismatch; investigate before a verdict. Test broadened signed v2 authority via existing owner approval and read-only gateway lifecycle, including deny-after-revoke. Benchmark pure risk calculation separately on 50 instruments. Do not overwrite historical result files or start M3.

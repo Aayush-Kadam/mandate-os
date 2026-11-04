@@ -1,0 +1,52 @@
+[
+  {
+    "Name": "attrs",
+    "Version": "26.1.0",
+    "License-Expression": "MIT",
+    "license_files": [
+      "third_party\\python\\attrs\\26.1.0\\LICENSE"
+    ]
+  },
+  {
+    "Name": "cffi",
+    "Version": "2.1.1",
+    "License-Expression": "MIT-0",
+    "license_files": [
+      "third_party\\python\\cffi\\2.1.1\\LICENSE"
+    ]
+  },
+  {
+    "Name": "cryptography",
+    "Version": "50.0.2",
+    "License-Expression": "Apache-2.0 OR BSD-3-Clause",
+    "license_files": [
+      "third_party\\python\\cryptography\\50.0.2\\LICENSE",
+      "third_party\\python\\cryptography\\50.0.2\\LICENSE.APACHE",
+      "third_party\\python\\cryptography\\50.0.2\\LICENSE.BSD"
+    ]
+  },
+  {
+    "Name": "hypothesis",
+    "Version": "6.140.2",
+    "License-Expression": "MPL-2.0",
+    "license_files": [
+      "third_party\\python\\hypothesis\\6.140.2\\LICENSE.txt"
+    ]
+  },
+  {
+    "Name": "pycparser",
+    "Version": "3.12",
+    "License-Expression": "BSD-3-Clause",
+    "license_files": [
+      "third_party\\python\\pycparser\\3.12\\LICENSE"
+    ]
+  },
+  {
+    "Name": "sortedcontainers",
+    "Version": "2.4.0",
+    "License": "Apache 2.0",
+    "license_files": [
+      "third_party\\python\\sortedcontainers\\2.4.0\\LICENSE"
+    ]
+  }
+]

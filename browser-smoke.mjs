@@ -1,0 +1,2 @@
+import { chromium } from './frontend/node_modules/playwright-core/index.mjs';
+const b=await chromium.launch({headless:true,executablePath:process.env.MANDATE_CHROMIUM || chromium.executablePath()});const p=await b.newPage({viewport:{width:1366,height:768}});await p.goto('http://127.0.0.1:8767');await p.getByText('$1,000,000.00',{exact:true}).waitFor();await p.screenshot({path:'results/m6/command-center-initial.png',fullPage:false});console.log(await p.title());await b.close();

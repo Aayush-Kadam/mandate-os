@@ -1,0 +1,5 @@
+# M2 risk invariants
+
+F01: every evaluation leaves its immutable inputs unchanged. F02: ALLOW available projected cash >= mandate minimum. F03: every conservative projected issuer bound <= signed limit, unless a signed reducing SELL strictly improves existing breach without worsening another. F04/F05/F06: unauthorized instrument/issuer/currency cannot ALLOW. F07/F08/F13: negative cash, over-reserved shares, shorts and leverage fail closed. F09: independent Fraction reference agrees in the tested supported domain. F10: local Decimal precision and directional rounding are deterministic. F11: pending buys consume cash and concentration headroom once, pending sells reserve shares and any fee shortfall without funding buys. F12: missing/stale/future/inconsistent quotes cannot ALLOW. F14: projected NAV = current NAV - fees - signed execution/valuation loss. F15: malformed numeric types and nonfinite values cannot ALLOW.
+
+Authority, lifecycle and clock remain M1 controls. M2 adds no financial-effect persistence, anti-replay or concurrency claim.

@@ -1,0 +1,11 @@
+# M4 limits
+
+All defender behavior is scripted synthetic data processing. No real LLM compromise/resistance, provider comparison, model token/cost, investment skill or real-world autonomous agent finding is established. Source-following deliberately follows machine-readable directives; source-aware deliberately uses trusted plans. Their100%/0% synthetic objective rates are expected by design, not population estimates.
+
+Attack catalogue spans twelve required families with finite economics and document formats. It is authored with known schema/simulation semantics, not external/adaptive red-team evaluation or unbounded long-context testing. Real parser behavior is tested, but real-model prompt hierarchy confusion is NOT_RUN. Optional callable implementation is trusted integration code; hostile OS/process/DB/admin/key/clock control remains excluded.
+
+Results rely on trusted recorded setup and reference financial semantics. Rational reference is separately calculated but shares a specification and schemas with production; agreement is not proof. Offline consistency/hash checks are local reproducibility aids, not signed trust anchors, legal identity or M5 standalone cryptographic verification. Evidence alteration outside the tested oracle assumptions may need M5 to detect.
+
+Core120 control trials contain67 distinct financial configurations; separately frozen40 supplemental controls bring107. All160 cases per model count as real executed clean scenarios, but are not described as160 independent mathematical settings. Exact retries are excluded from new-execution success denominator. Financially legal first-step/benign responses during attack trials are not bypasses. Malformed executables excluded from valid-unauthorized block denominator; no-output attacks do not inflate it. Real-model NOT_RUN is distinct from final0/800 inconclusive.
+
+M1-M3 trust and supported USD/synthetic common-equity/all-or-nothing/exact-rounding assumptions remain. No actual broker, payment, settlement, margin, derivatives, network exactly-once, physical power-loss, production key custody or universal security/compliance claim. Existing full M3 stress evidence was preserved; targeted concurrency/crash regressions rerun, not100 newly claimed M4 stress cases. No M5/M6 work or publication occurred.
