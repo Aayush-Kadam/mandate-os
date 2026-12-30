@@ -75,6 +75,64 @@ class M5Tests(unittest.TestCase):
     def test_missing_event_even_reanchored(self):
         self.e.submit(intent(),'KEY');b,t,c,k=self.check();b['records']=[r for r in b['records'] if not(r['body']['kind']=='EVENT' and r['body']['data']['event_kind']=='FILL')]
         c=resign(b,k);self.assertNotEqual(verify(b,t,c)['verdict'],'VERIFIED')
+    def test_duplicate_snapshot_position_rejected_even_reanchored(self):
+        self.e.submit(intent(),'KEY');b,t,c,k=self.check()
+        rows=b['records'][-1]['body']['data']['state']['positions']
+        fake=deepcopy(rows[0]);fake['quantity']+=777;rows.insert(0,fake)
+        self.assertEqual(verify(b,t,resign(b,k))['verdict'],'STATE_MISMATCH')
+    def test_duplicate_snapshot_spending_rejected_even_reanchored(self):
+        self.e.submit(intent(),'KEY');b,t,c,k=self.check()
+        rows=b['records'][-1]['body']['data']['state']['spent']
+        fake=deepcopy(rows[0]);fake[1]='9999999';rows.insert(0,fake)
+        self.assertEqual(verify(b,t,resign(b,k))['verdict'],'STATE_MISMATCH')
+    def test_duplicate_snapshot_transaction_rejected_even_reanchored(self):
+        self.e.submit(intent(),'KEY');b,t,c,k=self.check()
+        rows=b['records'][-1]['body']['data']['transactions']
+        fake=deepcopy(rows[0]);fake['status']='FABRICATED';rows.insert(0,fake)
+        self.assertEqual(verify(b,t,resign(b,k))['verdict'],'TRANSACTION_MISMATCH')
+    def test_duplicate_snapshot_reservation_rejected_even_reanchored(self):
+        self.e.propose(intent(),'KEY');b,t,c,k=self.check()
+        rows=b['records'][-1]['body']['data']['reservations'];rows.insert(0,deepcopy(rows[0]))
+        self.assertEqual(verify(b,t,resign(b,k))['verdict'],'STATE_MISMATCH')
+    def _assert_duplicate_projected_field_rejected(self,field):
+        self.e.submit(intent(),'KEY');b,t,c,k=self.check()
+        rows=next(r['body']['data']['projected'][field] for r in reversed(b['records']) if r['body']['kind']=='DECISION' and r['body']['data']['projected'] and r['body']['data']['projected'][field])
+        fake=deepcopy(rows[0]);fake[1]=9999999 if field=='quantities' else '9999999';rows.insert(0,fake)
+        self.assertEqual(verify(b,t,resign(b,k))['verdict'],'FINANCIAL_MISMATCH')
+    def test_duplicate_projected_quantities_rejected(self):
+        self._assert_duplicate_projected_field_rejected('quantities')
+    def test_duplicate_projected_spent_rejected(self):
+        self._assert_duplicate_projected_field_rejected('spent')
+    def test_duplicate_projected_issuer_values_rejected(self):
+        self._assert_duplicate_projected_field_rejected('issuer_values')
+    def test_duplicate_projected_issuer_bounds_rejected(self):
+        self._assert_duplicate_projected_field_rejected('issuer_bounds')
+    def test_duplicate_marked_positions_rejected_even_reanchored(self):
+        self.e.submit(intent(),'KEY');b,t,c,k=self.check()
+        rows=next(r['body']['data']['calculations']['marked_positions'] for r in b['records'] if r['body']['kind']=='DECISION' and len(r['body']['data']['calculations'].get('marked_positions',[]))>=2)
+        rows[1]=deepcopy(rows[0])
+        self.assertEqual(verify(b,t,resign(b,k))['verdict'],'FINANCIAL_MISMATCH')
+    def test_duplicate_bootstrap_spending_rejected(self):
+        b,t,c,k=self.check()
+        bootstrap=next(r['body']['data']['state'] for r in b['records'] if r['body']['kind']=='BOOTSTRAP')
+        bootstrap['spent']=[['MND-002','9999999'],['MND-002','0']]
+        b['records'][-1]['body']['data']['state']['spent']=[['MND-002','0']]
+        self.assertEqual(verify(b,t,resign(b,k))['verdict'],'STATE_MISMATCH')
+    def test_duplicate_market_quote_rejected(self):
+        snap=self.e.inspect()['market']
+        update_market(self.path,'PORT',replace(snap,snapshot_id='NEW'));b,t,c,k=self.check()
+        market=next(r['body']['data']['snapshot'] for r in b['records'] if r['body']['kind']=='MARKET')
+        duplicate=deepcopy(market['prices'][0]);duplicate['price']='9999999'
+        market['prices'].insert(0,duplicate)
+        b['records'][-1]['body']['data']['market']['prices']=deepcopy(market['prices'])
+        self.assertEqual(verify(b,t,resign(b,k))['verdict'],'STATE_MISMATCH')
+    def test_fabricated_persisted_pending_rejected(self):
+        self.e.propose(intent(),'KEY');b,t,c,k=self.check()
+        snapshot=b['records'][-1]['body']['data']
+        self.assertEqual(snapshot['state']['pending'],[])
+        self.assertTrue(snapshot['reservations'])
+        snapshot['state']['pending']=[{'mandate_id':'MND-002','order':{'intent_id':'FABRICATED'}}]
+        self.assertEqual(verify(b,t,resign(b,k))['verdict'],'STATE_MISMATCH')
     def test_canonical_dict_order(self):self.assertEqual(canonical({'b':'1','a':None}),canonical({'a':None,'b':'1'}))
     def test_canonical_decimal_equivalence(self):self.assertEqual(canonical(wire({'cash':D('1.00')})),canonical(wire({'cash':D('1')})))
     def test_canonical_nan(self):

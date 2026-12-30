@@ -1,0 +1,142 @@
+name: Source validation
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    env:
+      PYTHONUTF8: "1"
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-lock.txt
+      - run: python -m pip check
+      - run: python -m compileall -q tests
+      - run: python -m unittest discover -s tests -v
+
+  full-preview:
+    name: Full native Windows preview acceptance
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      PYTHONUTF8: '1'
+      PYTHONNOUSERSITE: '1'
+      MPLBACKEND: Agg
+      EXPECTED_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: '11.25.0'
+          run_install: false
+      - name: Verify source and create isolated Python environment
+        shell: pwsh
+        run: |
+          $actual = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $actual.Trim() -ne $env:EXPECTED_SOURCE_SHA) { throw 'Unexpected checked-out source SHA' }
+          python -c "import sys, platform; assert sys.version_info[:2] == (3,12) and sys.maxsize > 2**32; print(platform.platform())"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((node --version).Trim() -notmatch '^v24\.') { throw 'Unexpected Node version' }
+          if ((pnpm --version).Trim() -ne '11.25.0') { throw 'Unexpected pnpm version' }
+          python -m venv .venv
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $venv = (Resolve-Path .venv\Scripts).Path
+          Add-Content -Path $env:GITHUB_PATH -Value $venv -Encoding utf8
+          Add-Content -Path $env:GITHUB_ENV -Value "MANDATE_PYTHON=$venv\python.exe" -Encoding utf8
+      - name: Install hash-locked Python dependencies
+        shell: pwsh
+        run: |
+          python -c "import sys; assert sys.prefix != sys.base_prefix"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pip install -r requirements-lock.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pip check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Frozen frontend build and Chromium installation
+        shell: pwsh
+        run: |
+          pnpm --dir frontend install --frozen-lockfile --ignore-scripts
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm --dir frontend build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm --dir frontend exec playwright install chromium
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Enable documented loopback-only Python runtime guard
+        shell: pwsh
+        run: |
+          $guard = (Resolve-Path tools\offline).Path
+          Add-Content -Path $env:GITHUB_ENV -Value "PYTHONPATH=$guard" -Encoding utf8
+      - name: Native isolated backend acceptance
+        shell: pwsh
+        run: |
+          python -c "import sys, socket, sitecustomize; from pathlib import Path; assert Path(sitecustomize.__file__).resolve() == Path('tools/offline/sitecustomize.py').resolve(); assert socket.socket.connect.__name__ == 'guard'; assert sys.prefix != sys.base_prefix"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m compileall -q tests
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python release_acceptance.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Native Chromium workflows
+        shell: pwsh
+        run: |
+          node browser_acceptance.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Native accessibility campaign
+        shell: pwsh
+        run: |
+          node accessibility_m6.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify all mandatory evidence counts and native postconditions
+        shell: pwsh
+        run: |
+          @'
+          import json
+          from pathlib import Path
+          def load(name):
+              return json.loads(Path(name).read_text(encoding='utf-8'))
+          t = load('results/r0/clean-acceptance/backend-tests.json')
+          assert t['executed'] == t['passed'] == 362
+          assert t['failed'] == t['errors'] == t['skipped'] == 0
+          a = load('results/r0/clean-acceptance/summary.json')
+          assert a['tests'] == t and a['flagship_verdict'] == 'VERIFIED'
+          assert a['fresh_process_m1'] == 11 and a['crash_stages'] == 10 and a['concurrent_pair'] == 'PASS'
+          assert a['process_peak_working_set_bytes'] > 0
+          b = load('results/m6/browser-results.json')
+          assert b['executed'] == b['passed'] == 27 and b['failed'] == b['skipped'] == 0
+          assert {r['id'] for r in b['results']} == {f'B{i:02d}' for i in range(1, 28)}
+          assert all(r['status'] == 'PASS' for r in b['results']) and not b['consoleErrors']
+          assert b['timings']['process_memory'] and b['timings']['browser_process_tree']
+          c = load('results/m6/accessibility-results.json')
+          assert c['audits'] == 12 and c['violations'] == 0 and len(c['results']) == 12
+          screens = {'Command Center','Mandate Studio','Agent Workbench','Adversarial Arena','Decision Replay','Evidence Vault'}
+          assert {(r['size'], r['page']) for r in c['results']} == {(s,n) for s in ('laptop','mobile') for n in screens}
+          assert all(not r['violations'] for r in c['results'])
+          m = c['measurements']
+          assert 'error' not in m and m['skip_target'] == 'main'
+          assert m['keyboard_outline']['text'] == 'Skip to content' and m['process_memory'] and m['environment']
+          for name in ('command-center-laptop.png','responsive-laptop.png','responsive-desktop.png','responsive-mobile.png'):
+              assert (Path('results/m6')/name).stat().st_size > 0
+          print('Verified: 362/362 backend, 27/27 Chromium, 12/12 accessibility, zero failures/skips/violations; hosted OS:', a['platform'])
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -1,8 +1,9 @@
 import {chromium} from './frontend/node_modules/playwright-core/index.mjs';
 import AxeBuilder from './frontend/node_modules/@axe-core/playwright/dist/index.mjs';
+import {stripVTControlCharacters} from 'node:util';
 import {spawn,execFileSync} from 'node:child_process';import fs from 'node:fs/promises';import assert from 'node:assert/strict';import path from 'node:path';
 const root=process.cwd(),out='results/m6',run=Date.now(),backendPort=process.env.MANDATE_A11Y_PORT||'8766',processes=[],results=[],measurements={};let browser;
-async function start(command,args,pattern){const t=performance.now();const p=spawn(command,args,{windowsHide:true,stdio:['ignore','pipe','pipe']});processes.push(p);let log='';await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Startup '+log)),15000);function output(x){log+=x.toString();if(pattern.test(log)){clearTimeout(timer);resolve()}}p.stdout.on('data',output);p.stderr.on('data',output);p.on('exit',code=>reject(Error('Exit '+code+' '+log)))});return {p,ms:performance.now()-t,log};}
+async function start(command,args,pattern){const t=performance.now();const p=spawn(command,args,{windowsHide:true,stdio:['ignore','pipe','pipe']});processes.push(p);let log='';await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Startup '+log)),15000);function output(x){log+=x.toString();if(pattern.test(stripVTControlCharacters(log))){clearTimeout(timer);resolve()}}p.stdout.on('data',output);p.stderr.on('data',output);p.on('exit',code=>reject(Error('Exit '+code+' '+log)))});return {p,ms:performance.now()-t,log};}
 try{
  const backend=await start('python',['command_center.py','--port',backendPort,'--dev-ui','--storage',path.resolve(out,'accessibility-runtime-'+run)],/startup_seconds/);measurements.backend_ready_ms=backend.ms;
  const vite=await start(process.execPath,['frontend/node_modules/vite/bin/vite.js','frontend','--host','127.0.0.1','--port','5176','--strictPort'],/Local:/);measurements.dev_server_ready_ms=vite.ms;
