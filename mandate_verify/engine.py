@@ -17,6 +17,11 @@ def require(ok,code,message):
     if not ok:raise Rejected(code,message)
 
 
+def unique_rows(rows,key,code,message):
+    keys=[key(row) for row in rows]
+    require(len(keys)==len(set(keys)),code,message)
+
+
 def encoded_amount(value):
     require(type(value) is str and re.fullmatch(r'-?(0|[1-9]\d*)(\.\d+)?',value) is not None and len(value)<=512,'UNSUPPORTED_FORMAT','financial values must be exact decimal strings')
     return F(value)
@@ -77,6 +82,8 @@ class Replay:
 
     def market_equal(self,a,b):
         def items(s):return {p['instrument_id']:(F(p['price']),moment(p['timestamp']),p['source'],p['currency'],p['valid']) for p in s['prices']}
+        unique_rows(a['prices'],lambda p:p['instrument_id'],'STATE_MISMATCH','duplicate market quote')
+        unique_rows(b['prices'],lambda p:p['instrument_id'],'STATE_MISMATCH','duplicate replay market quote')
         return a['snapshot_id']==b['snapshot_id'] and moment(a['timestamp'])==moment(b['timestamp']) and items(a)==items(b) and len(a['prices'])==len(b['prices'])
 
     def key(self,i):return (i['mandate_id'],i['mandate_version'])
@@ -96,6 +103,8 @@ class Replay:
         require(self.state is not None,'INCOMPLETE_EVIDENCE','missing authenticated bootstrap')
         require(s['portfolio']==self.state['portfolio'],'STATE_MISMATCH','portfolio scope')
         require(F(s['cash']['total'])==F(self.state['cash']['total']) and s['cash']['currency']=='USD','STATE_MISMATCH','cash differs from replay')
+        unique_rows(s['positions'],lambda p:p['instrument_id'],'STATE_MISMATCH','duplicate holdings')
+        unique_rows(s['spent'],lambda p:p[0],'STATE_MISMATCH','duplicate cumulative spending')
         require({p['instrument_id']:(p['issuer_id'],p['quantity'],p['currency']) for p in s['positions']}=={p['instrument_id']:(p['issuer_id'],p['quantity'],p['currency']) for p in self.state['positions']},'STATE_MISMATCH','holdings differ from replay')
         require({k:F(v) for k,v in s['spent']}=={k:F(v) for k,v in self.state['spent']},'STATE_MISMATCH','cumulative spending differs')
         require(s['version']==(self.state['version'] if expected_version is None else expected_version),'STATE_MISMATCH','state version')
@@ -103,6 +112,9 @@ class Replay:
 
     def check_view(self,v,skip_result=None):
         require(v is not None,'INCOMPLETE_EVIDENCE','missing portfolio snapshot');self.financial_equal(v['state'])
+        require(v['state']['pending']==[],'STATE_MISMATCH','persisted state pending must be empty; reservations are separate')
+        unique_rows(v['reservations'],lambda x:x['intent_id'],'STATE_MISMATCH','duplicate reservations')
+        unique_rows(v['transactions'],lambda x:x['intent_id'],'TRANSACTION_MISMATCH','duplicate transaction rows')
         require(F(v['fees_total'])==self.fees,'STATE_MISMATCH','fees total')
         require({x['intent_id'] for x in v['reservations']}==set(self.pending),'STATE_MISMATCH','reservation identity')
         require(self.market_equal(v['market'],self.market),'STATE_MISMATCH','snapshot market')
@@ -146,6 +158,10 @@ class Replay:
             require(self.state['cash']['currency']=='USD' and self.state['portfolio']['base_currency']=='USD','UNSUPPORTED_FORMAT','bootstrap currency')
             positions=self.state['positions'];quotes=self.market['prices']
             require(len(positions)<=50 and len(quotes)<=50 and len({x['instrument_id'] for x in positions})==len(positions) and len({x['instrument_id'] for x in quotes})==len(quotes),'STATE_MISMATCH','bootstrap duplicates/size')
+            unique_rows(self.state['spent'],lambda p:p[0],'STATE_MISMATCH','duplicate bootstrap cumulative spending')
+            for mandate_id,amount in self.state['spent']:
+                require(type(mandate_id) is str and re.fullmatch('[A-Z][A-Z0-9-]{0,63}',mandate_id) is not None,'STATE_MISMATCH','invalid bootstrap spending identity')
+                number(amount)
             prices={q['instrument_id']:number(q['price'],4,True) for q in quotes}
             require(all(q['instrument_id'] in self.registry and q['source']==self.policy['source'] and q['currency']=='USD' and q['valid'] is True and moment(q['timestamp'])==moment(self.market['timestamp']) for q in quotes),'STATE_MISMATCH','bootstrap market evidence')
             for pos in positions:
@@ -156,6 +172,7 @@ class Replay:
         require(self.state is not None,'INCOMPLETE_EVIDENCE','history starts without bootstrap')
         if kind=='MARKET':
             require(d['state_version']==self.state['version']+1,'STATE_MISMATCH','market version')
+            unique_rows(d['snapshot']['prices'],lambda p:p['instrument_id'],'STATE_MISMATCH','duplicate market quote')
             self.state['version']+=1;self.market=d['snapshot'];self.state['valuation_timestamp']=self.market['timestamp'];return
         if kind=='REQUEST':
             normalized_order(d['intent'],self.registry);require(d['digest']==digest(d['intent']),'TRANSACTION_MISMATCH','intent digest')
@@ -170,6 +187,7 @@ class Replay:
             m=self.mandates[self.key(i)];require(d['mandate_digest']==digest(m),'MANDATE_MISMATCH','decision mandate digest')
             version=self.state['version']-1 if d['phase']=='FINAL' else self.state['version'];self.financial_equal(d['state'],version)
             expected=set(self.pending)-({iid} if d['phase']!='PROPOSE' else set())
+            unique_rows(d['state']['pending'],lambda x:x['order']['intent_id'],'STATE_MISMATCH','duplicate pending commitments')
             got={x['order']['intent_id']:x for x in d['state']['pending']}
             require(set(got)==expected,'STATE_MISMATCH','pending commitments omitted/substituted')
             for pid in expected:
@@ -191,10 +209,13 @@ class Replay:
                     expected_ratios={k:decimal(v/denominator) for k,v in values.items()} if denominator>0 else {}
                     require(calc[field]==expected_ratios,'FINANCIAL_MISMATCH','reported exposure ratio '+field)
                 expected_marks={p['instrument_id']:(self.registry[p['instrument_id']],p['quantity'],F(next(q['price'] for q in d['market']['prices'] if q['instrument_id']==p['instrument_id']))) for p in d['state']['positions']}
+                unique_rows(calc['marked_positions'],lambda x:x[0],'FINANCIAL_MISMATCH','duplicate marked positions')
                 require(len(calc['marked_positions'])==len(expected_marks),'FINANCIAL_MISMATCH','marked positions missing')
                 for instrument,issuer,q,mark,value in calc['marked_positions']:
                     require((issuer,q,F(mark))==expected_marks[instrument] and F(value)==q*F(mark),'FINANCIAL_MISMATCH','position valuation')
                 projected=d['projected'];require(projected is not None,'INCOMPLETE_EVIDENCE','missing projection')
+                for field in ('quantities','spent','issuer_values','issuer_bounds'):
+                    unique_rows(projected[field],lambda x:x[0],'FINANCIAL_MISMATCH','duplicate projected '+field)
                 for k,expected_key in [('total_cash','cash'),('reserved_cash','reserved_cash'),('available_cash','available_cash'),('nav','post_nav'),('conservative_nav','conservative_nav')]:require(encoded_amount(projected[k])==ref[expected_key],'FINANCIAL_MISMATCH','projected '+k)
                 require(dict(projected['quantities'])==ref['quantities'] and {k:F(v) for k,v in projected['spent']}==ref['spent'],'FINANCIAL_MISMATCH','projected holdings/usage')
                 for k,expected_key in [('issuer_values','issuer_values'),('issuer_bounds','issuer_bounds')]:require({j:F(v) for j,v in projected[k]}==ref[expected_key],'FINANCIAL_MISMATCH','issuer aggregation')
