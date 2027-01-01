@@ -181,12 +181,14 @@ def cost(o,prices,policy):
     return gross,fee,loss,price,low,high
 
 
-def evaluate_risk(m,agent,state,snapshot,order,policy,clock):
+def evaluate_risk(m,agent,state,snapshot,order,policy,clock,*,rules_version=2):
     """Pure calculator; supplied mandate is not proof of authority. Use Gateway for that."""
     try:
+        if type(rules_version) is not int or rules_version not in (1,2):
+            raise BadInput('unknown risk rules version')
         with localcontext() as context:
             context.prec=60
-            return _evaluate(m,agent,state,snapshot,order,policy,clock)
+            return _evaluate(m,agent,state,snapshot,order,policy,clock,rules_version)
     except Stale as error:
         return failure(RiskDecision.STALE_STATE,str(error),m,state,snapshot)
     except (ValueError,TypeError,AttributeError,KeyError,ArithmeticError) as error:
@@ -200,7 +202,7 @@ def failure(decision,reason,m,state,snapshot):
                           getattr(snapshot,'snapshot_id',None),{},(),None)
 
 
-def _evaluate(m,agent,s,snap,o,policy,clock):
+def _evaluate(m,agent,s,snap,o,policy,clock,rules_version):
     # Revalidate schema even for directly constructed dataclass values.
     m=Mandate.parse(m.payload())
     valid_order(o)
@@ -291,7 +293,9 @@ def _evaluate(m,agent,s,snap,o,policy,clock):
     next_spent=spent.get(m.mandate_id,D(0))+(gross+fee if buy else D(0))
     rule('MODEL_CAPACITY',s.version<10**9 and cash<D('1e12') and next_spent<D('1e12')
          and all(q<=10**9 and q+pending_buys.get(i,0)<=10**9 for i,q in post.items())
-         and all(post.get(i,0)+q<=10**9 for i,q in pending_buys.items()))
+         and all(post.get(i,0)+q<=10**9 for i,q in pending_buys.items())
+         # V2 reserves a spending-identity slot for every outstanding BUY.
+         and (rules_version==1 or not buy or len(set(spent)|set(pending_spend)|{m.mandate_id})<=100))
     exposure_ok=conservative_nav>0 and all(v<=m.max_concentration*conservative_nav for v in post_bound.values())
     reducing=False
     if not exposure_ok and not buy and m.allow_risk_reducing and conservative_nav>0:

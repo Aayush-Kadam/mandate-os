@@ -22,7 +22,9 @@ def initialize(c):
     ''')
 
 
-def append(c,portfolio,kind,data,when):
+def append(c,portfolio,kind,data,when,*,schema_version=1):
+    if type(schema_version) is not int or not (schema_version==1 or schema_version==2 and kind=='DECISION'):
+        raise ValueError('unsupported evidence record version')
     if not c.execute("SELECT 1 FROM sqlite_master WHERE name='evidence_records'").fetchone():return
     row=c.execute('SELECT stream_id FROM evidence_streams WHERE portfolio=?',(portfolio,)).fetchone()
     if not row:
@@ -30,7 +32,7 @@ def append(c,portfolio,kind,data,when):
     else:stream=row[0]
     last=c.execute('SELECT sequence,record_hash FROM evidence_records WHERE portfolio=? ORDER BY sequence DESC LIMIT 1',(portfolio,)).fetchone()
     sequence=last[0]+1 if last else 1;previous=last[1] if last else '0'*64
-    body={'schema_version':1,'stream_id':stream,'portfolio_id':portfolio,'sequence':sequence,
+    body={'schema_version':schema_version,'stream_id':stream,'portfolio_id':portfolio,'sequence':sequence,
           'kind':kind,'time':wire(when),'data':wire(data)}
     hashed=record_hash(body,previous)
     c.execute('INSERT INTO evidence_records VALUES(?,?,?,?,?)',(portfolio,sequence,canonical(body).decode(),previous,hashed))
