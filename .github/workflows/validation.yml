@@ -116,7 +116,7 @@ jobs:
           def load(name):
               return json.loads(Path(name).read_text(encoding='utf-8'))
           t = load('results/r0/clean-acceptance/backend-tests.json')
-          assert t['executed'] == t['passed'] == 362
+          assert t['executed'] == t['passed'] == 370
           assert t['failed'] == t['errors'] == t['skipped'] == 0
           a = load('results/r0/clean-acceptance/summary.json')
           assert a['tests'] == t and a['flagship_verdict'] == 'VERIFIED'
@@ -137,6 +137,6 @@ jobs:
           assert m['keyboard_outline']['text'] == 'Skip to content' and m['process_memory'] and m['environment']
           for name in ('command-center-laptop.png','responsive-laptop.png','responsive-desktop.png','responsive-mobile.png'):
               assert (Path('results/m6')/name).stat().st_size > 0
-          print('Verified: 362/362 backend, 27/27 Chromium, 12/12 accessibility, zero failures/skips/violations; hosted OS:', a['platform'])
+          print('Verified: 370/370 backend, 27/27 Chromium, 12/12 accessibility, zero failures/skips/violations; hosted OS:', a['platform'])
           '@ | python -
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
