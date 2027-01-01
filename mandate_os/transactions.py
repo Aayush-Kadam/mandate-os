@@ -235,10 +235,10 @@ class TransactionExecutor:
 
     def _risk(self,c,m,s,snap,i,policy,phase,clock=None):
         when=utc(clock or self.reader.clock)
-        r=evaluate_risk(self._effective(m),self.agent,s,snap,i.risk_order(),policy,lambda:when)
+        r=evaluate_risk(self._effective(m),self.agent,s,snap,i.risk_order(),policy,lambda:when,rules_version=2)
         vault.append(c,self.portfolio,'DECISION',{'decision_id':uuid.uuid4().hex,'phase':phase,'intent':i.normalized(),
             'owner_id':self.owner,'mandate_digest':digest(m.payload()),'state':s,'market':snap,'policy':policy,
-            'verdict':str(r.decision),'reasons':r.reasons,'calculations':r.metrics,'rules':r.rules,'projected':r.projected},when)
+            'verdict':str(r.decision),'reasons':r.reasons,'calculations':r.metrics,'rules':r.rules,'projected':r.projected},when,schema_version=2)
         return r
 
     def _effective(self,m):

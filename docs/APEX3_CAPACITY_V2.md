@@ -1,0 +1,15 @@
+# Capacity rule v2 (private next-version candidate)
+
+This additive change repairs one bounded-model defect: a BUY must not create or reserve an unrepresentable 101st spending-identity slot. Existing inputs allow up to 100 spent identities and 100 pending commitments. Version 2 requires the union of spent IDs, pending BUY IDs, and the current buying mandate ID to fit within 100 identities; existing IDs reuse a slot, and SELL does not consume a new spending identity. All original financial rules remain in force. The projection may describe a rejected proposal, but no rejected projection is persisted as a fill.
+
+The M2 calculator defaults to rules v2. Its explicit v1 option is a pure historical calculation and never an authority or execution capability. The trusted M3 executor always evaluates v2 (at proposal, execution and final revalidation under its existing SQLite transaction). Rejected proposals or execution failures cause no fill. A legacy reservation that would exceed capacity is failed/cancelled by the new revalidation; its original evidence is not rewritten. A legacy committed state with 101 actual spent IDs is not automatically migrated or truncated; it remains replayable as history, and future v2 inputs outside the bounded model fail closed.
+
+## Signed evidence compatibility
+
+The wire/hash/checkpoint framing, mandate schema and all non-DECISION record versions remain unchanged. A new DECISION record has signed record schema_version 2, which selects the new independent rational financial rule. Historical DECISION schema_version 1 still uses its original formula. Unknown record versions, v2 on any other record kind, and a v1 DECISION after the first v2 DECISION in a stream fail closed. A legacy v1 prefix followed by new v2 decisions is supported without rewriting previous signed records. The original verifier rejects v2 DECISION records rather than silently treating them as v1. This is forward-compatible replay, not authorization to run an old executable against upgraded live data.
+
+The verifier still trusts a separately retained checkpoint. The versioned hash chain cannot by itself establish the date of an upgrade or distinguish a completely replaced, separately signed legacy stream from genuinely old evidence. No claim of downgrade resistance across complete stream replacement or malicious trusted-signing-key compromise is made. There is no real money, outside execution, production deployment, public release, new platform lock, or hosted Windows certification in this candidate.
+
+## Reproduction
+
+Use the repository's existing Python test entry point. The candidate added eight native tests for v1/v2 rule distinction, full-capacity denial, reuse of existing slot, serialization of two competing BUYs, cancellation, rollback/retry, signed version guards and immutable historical v1 examples. The separate private evidence package includes synthetic signed v1 edge and mixed-stream upgrade receipts. Historic fixtures from the repository remain unchanged.

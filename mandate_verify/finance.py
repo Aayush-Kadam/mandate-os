@@ -37,13 +37,15 @@ def round_units(v,scale,up):
     return F(n,scale)
 
 
-def calculate(m,s,snap,o,policy,now,registry):
-    try:return _calculate(m,s,snap,o,policy,now,registry)
+def calculate(m,s,snap,o,policy,now,registry,*,rules_version=1):
+    try:
+        if type(rules_version) is not int or rules_version not in (1,2):raise ValueError('risk rules version')
+        return _calculate(m,s,snap,o,policy,now,registry,rules_version)
     except TimeoutError as e:return {'verdict':'STALE_STATE','reasons':[str(e)]}
     except (ValueError,KeyError,TypeError,ZeroDivisionError,OverflowError):return {'verdict':'INVALID_INPUT','reasons':['INVALID_FINANCIAL_INPUT']}
 
 
-def _calculate(m,s,snap,o,p,now,registry):
+def _calculate(m,s,snap,o,p,now,registry,rules_version):
     cash=number(s['cash']['total']);integer(s['version'],True)
     if s['portfolio']['base_currency']!='USD' or s['cash']['currency']!='USD':raise ValueError('currency')
     if not 0<=p['max_quote_age_seconds']<=86400 or type(p['max_quote_age_seconds']) is not int:raise ValueError('age policy')
@@ -111,6 +113,12 @@ def _calculate(m,s,snap,o,p,now,registry):
             ('CUMULATIVE_LIMIT',m.get('max_cumulative_usd') is None or cumulative<=number(m['max_cumulative_usd'],2,True))]
     next_used=used.get(m['mandate_id'],F(0))+(g+f if buy else F(0))
     capacity=s['version']<10**9 and post_cash<10**12 and next_used<10**12 and all(n<=10**9 and n+pb.get(i,0)<=10**9 for i,n in post.items()) and all(post.get(i,0)+n<=10**9 for i,n in pb.items())
+    # Independently reconstruct projected spend identities, without application imports.
+    if rules_version==2 and buy:
+        future_ids=set(used)
+        future_ids.update(commitment['mandate_id'] for commitment in s['pending'] if commitment['order']['side']=='BUY')
+        future_ids.add(m['mandate_id'])
+        capacity=capacity and len(future_ids)<=100
     checks.append(('MODEL_CAPACITY',capacity))
     safe=conservative>0 and all(v<=cap*conservative for v in bounds.values());reducing=False
     if not safe and not buy and m.get('allow_risk_reducing',False) and conservative>0:

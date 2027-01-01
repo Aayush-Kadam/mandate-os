@@ -195,7 +195,7 @@ class Replay:
             require(self.market_equal(d['market'],self.market),'STATE_MISMATCH','market snapshot substituted')
             # Bootstrap JSON preserves Decimal scale, typed decision wire normalizes it.
             require(d['policy']['source']==self.policy['source'] and d['policy']['max_quote_age_seconds']==self.policy['max_quote_age_seconds'] and all(F(d['policy'][k])==F(self.policy[k]) for k in ('fixed_fee','fee_rate','slippage')),'STATE_MISMATCH','execution policy substituted')
-            ref=calculate(m,d['state'],d['market'],i,d['policy'],now,self.registry)
+            ref=calculate(m,d['state'],d['market'],i,d['policy'],now,self.registry,rules_version=b['schema_version'])
             require(ref['verdict']==d['verdict'] and ref['reasons']==d['reasons'],'FINANCIAL_MISMATCH','independent decision/reason mismatch')
             if 'nav' in ref:
                 mapping={'nav':'nav','order_gross':'gross','fees':'fees','nav_loss':'loss','pre_total_cash':'pre_cash','pre_reserved_cash':'reserved_cash','pre_available_cash':None,'pending_nav_loss':'pending_loss','cumulative_obligation':'cumulative','bounded_execution_price':'price','minimum_execution_price':'low','maximum_execution_price':'high'}
@@ -309,10 +309,14 @@ def verify(bundle,trust,checkpoint=None,strict=True):
         verify_signature(pub,checkpoint['signature'],b'MANDATE-OS-CHECKPOINT-v1\x00'+canonical(cp));moment(cp['created_at'])
         require(bundle['checkpoint']==checkpoint and cp['stream_id']==bundle['stream_id'] and cp['portfolio_id']==bundle['portfolio_id'],'INVALID_CHECKPOINT','checkpoint scope/substitution')
         require(type(bundle['records']) is list and len(bundle['records'])==cp['sequence'],'INCOMPLETE_EVIDENCE','trusted checkpoint record count not present')
-        previous='0'*64
+        previous='0'*64;decision_version=1
         for seq,record in enumerate(bundle['records'],1):
             b=record['body'];require(set(record)=={'body','previous_hash','hash'} and set(b)=={'schema_version','stream_id','portfolio_id','sequence','kind','time','data'},'UNSUPPORTED_FORMAT','audit fields')
-            require(type(b['schema_version']) is int and b['schema_version']==1,'UNSUPPORTED_FORMAT','record version')
+            v=b['schema_version']
+            require(type(v) is int and (v==1 or v==2 and b['kind']=='DECISION'),'UNSUPPORTED_FORMAT','record version')
+            if b['kind']=='DECISION':
+                require(v>=decision_version,'UNSUPPORTED_FORMAT','risk decision version downgrade')
+                decision_version=v
             require(type(b['sequence']) is int and b['sequence']==seq and b['stream_id']==bundle['stream_id'] and b['portfolio_id']==bundle['portfolio_id'],'INVALID_HASH_CHAIN','record identity/order/scope')
             require(record['previous_hash']==previous and record['hash']==record_hash(b,previous),'INVALID_HASH_CHAIN','broken chain/hash')
             previous=record['hash']
